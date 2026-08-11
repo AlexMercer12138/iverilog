@@ -125,6 +125,8 @@ M = LineInfo.o StringHeap.o
 TT = t-dll.o t-dll-api.o t-dll-expr.o t-dll-proc.o t-dll-analog.o
 FF = cprop.o exposenodes.o nodangle.o synth.o synth2.o syn-rules.o
 WASM_TARGET_ARCHIVE = tgt-vvp/libtgt-vvp-wasm.a
+WASM_BUILTIN_VPI_ARCHIVE = vpi/libbuiltin-vpi-wasm.a
+WASM_BUILTIN_VPI_OBJECT = builtin_vpi_wasm.o
 
 O = main.o async.o design_dump.o discipline.o dup_expr.o elaborate.o \
     elab_expr.o elaborate_analog.o elab_lval.o elab_net.o \
@@ -158,11 +160,19 @@ wasm-runtime:
 	@false
 endif
 
-ivl.mjs: dep config.h _pli_types.h version_tag.h version_base.h $O $(WASM_TARGET_ARCHIVE)
-	$(CXX) -o $@ $O $(WASM_TARGET_ARCHIVE) $(dllib) @EXTRALIBS@ $(WASM_FLAGS)
+ivl.mjs: dep config.h _pli_types.h version_tag.h version_base.h $O \
+    $(WASM_BUILTIN_VPI_OBJECT) $(WASM_TARGET_ARCHIVE) $(WASM_BUILTIN_VPI_ARCHIVE)
+	$(CXX) -o $@ $O $(WASM_BUILTIN_VPI_OBJECT) $(WASM_TARGET_ARCHIVE) \
+	  $(WASM_BUILTIN_VPI_ARCHIVE) $(dllib) @EXTRALIBS@ $(WASM_FLAGS)
+
+$(WASM_BUILTIN_VPI_OBJECT): $(srcdir)/wasm/builtin_vpi.cc $(srcdir)/wasm/builtin_vpi.h
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -c $< -o $@
 
 $(WASM_TARGET_ARCHIVE):
 	$(MAKE) -C tgt-vvp wasm-target
+
+$(WASM_BUILTIN_VPI_ARCHIVE):
+	$(MAKE) -C vpi wasm-builtin-vpi
 
 # In the windows world, the installer will need a dosify program to
 # dosify text files.

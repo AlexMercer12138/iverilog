@@ -3,9 +3,10 @@ import test from 'node:test';
 
 import { callMain, capture, loadRuntime } from './helpers/load-runtime.mjs';
 
-function compilerConfig({ output, target = 'vvp.tgt' }) {
+function compilerConfig({ modules = [], output, target = 'vvp.tgt' }) {
     return [
         'basedir:/work',
+        ...modules.map(module => `module:${module}`),
         '-t:dll',
         `flag:DLL=${target}`,
         'generation:2012',
@@ -72,4 +73,36 @@ test('ivl wasm rejects an unsupported target module', async () => {
         output.stderr.join(''),
         /WASM build only supports the vvp target/,
     );
+});
+
+test('ivl wasm loads built-in vpi startup tables', async () => {
+    const output = capture();
+    const runtime = await loadRuntime('ivl', output);
+    runtime.FS.mkdir('/work');
+    runtime.FS.writeFile(
+        '/work/input.v',
+        [
+            'module top;',
+            '  localparam integer width = $clog2(9);',
+            '  initial $display("width=%0d", width);',
+            'endmodule',
+            '',
+        ].join('\n'),
+    );
+    runtime.FS.writeFile(
+        '/work/ivl.conf',
+        compilerConfig({
+            modules: ['system.vpi', 'v2005_math.vpi'],
+            output: '/work/out.vvp',
+        }),
+    );
+
+    const exitCode = callMain(
+        runtime,
+        ['-C/work/ivl.conf', '--', '/work/input.v'],
+    );
+
+    assert.equal(exitCode, 0, output.stderr.join(''));
+    assert.equal(output.stderr.join(''), '');
+    assert.ok(runtime.FS.readFile('/work/out.vvp').byteLength > 32);
 });

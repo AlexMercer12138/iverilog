@@ -26,6 +26,9 @@
 # include  <sys/types.h>
 # include  <sys/stat.h>
 # include  "ivl_alloc.h"
+#if defined(__EMSCRIPTEN__)
+# include  "wasm/builtin_vpi.h"
+#endif
 
 static ivl_dll_t*dll_list = 0;
 static unsigned dll_list_cnt = 0;
@@ -144,6 +147,18 @@ void load_module_delete(void)
 
 void vpip_load_module(const char*name)
 {
+#if defined(__EMSCRIPTEN__)
+      ivl_vlog_startup_routine_t*routines = ivl_builtin_vpi_routines(name);
+      if (routines == nullptr) {
+	    fprintf(stderr, "%s: unsupported VPI module in WASM build.\n", name);
+	    vpip_set_return_value(1);
+	    return;
+      }
+
+      vpi_mode_flag = VPI_MODE_REGISTER;
+      for (unsigned idx = 0; routines[idx]; ++idx) routines[idx]();
+      vpi_mode_flag = VPI_MODE_NONE;
+#else
       struct stat sb;
       int rc;
       bool export_flag = false;
@@ -259,4 +274,5 @@ void vpip_load_module(const char*name)
       for (unsigned tmp = 0 ;  routines[tmp] ;  tmp += 1)
 	    (routines[tmp])();
       vpi_mode_flag = VPI_MODE_NONE;
+#endif
 }

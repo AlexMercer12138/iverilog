@@ -23,6 +23,9 @@
 #include "vpi_user.h"
 #include "sv_vpi_user.h"
 #include "ivl_dlfcn.h"
+#if defined(__EMSCRIPTEN__)
+# include "wasm/builtin_vpi.h"
+#endif
 
 using namespace std;
 
@@ -244,6 +247,19 @@ typedef void (*vlog_startup_routines_t)(void);
 
 bool load_vpi_module(const char*path)
 {
+#if defined(__EMSCRIPTEN__)
+    ivl_vlog_startup_routine_t*routines = ivl_builtin_vpi_routines(path);
+    if (routines == nullptr) {
+	cerr << "error: WASM build does not support VPI module '"
+	     << path << "'." << endl;
+	return false;
+    }
+
+    for (unsigned idx = 0; routines[idx]; idx += 1) {
+        (routines[idx])();
+    }
+    return true;
+#else
     ivl_dll_t dll = ivl_dlopen(path, false);
     if (dll == 0) {
 	cerr << "error: Failed to open '" << path << "' because:" << endl;
@@ -281,4 +297,5 @@ bool load_vpi_module(const char*path)
 
     ivl_dlclose(dll);
     return true;
+#endif
 }

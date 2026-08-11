@@ -18,6 +18,7 @@
 SHELL = /bin/sh
 
 suffix = @install_suffix@
+ENABLE_WASM = @ENABLE_WASM@
 
 prefix = @prefix@
 exec_prefix = @exec_prefix@
@@ -51,6 +52,7 @@ CPPFLAGS = $(INCLUDE_PATH) @file64_support@ @CPPFLAGS@ @DEFS@ -DICARUS_VPI_CONST
 CFLAGS = @WARNING_FLAGS@ @WARNING_FLAGS_CC@ @CFLAGS@
 CXXFLAGS = @WARNING_FLAGS@ @WARNING_FLAGS_CXX@ @CXXFLAGS@
 LDFLAGS = @LDFLAGS@
+WASM_CPPFLAGS = $(CPPFLAGS) -include $(abspath vpi_config.h)
 
 # Object files for system.vpi
 O = sys_table.o sys_convert.o sys_countdrivers.o sys_darray.o sys_deposit.o \
@@ -85,12 +87,73 @@ VHDL_TEXTIO = vhdl_textio.o sys_priv.o
 
 VPI_DEBUG = vpi_debug.o
 
+WASM_SYSTEM = sys_convert_wasm.o sys_countdrivers_wasm.o \
+    sys_darray_wasm.o sys_deposit_wasm.o sys_display_wasm.o \
+    sys_fileio_wasm.o sys_finish_wasm.o sys_icarus_wasm.o \
+    sys_plusargs_wasm.o sys_queue_wasm.o sys_random_wasm.o \
+    sys_random_mti_wasm.o sys_readmem_wasm.o sys_readmem_lex_wasm.o \
+    sys_scanf_wasm.o sys_sdf_wasm.o sys_time_wasm.o sys_vcd_wasm.o \
+    sys_vcdoff_wasm.o vcd_priv_wasm.o vcd_priv2_wasm.o \
+    mt19937int_wasm.o sys_priv_wasm.o sdf_parse_wasm.o sdf_lexor_wasm.o \
+    stringheap_wasm.o vams_simparam_wasm.o table_mod_wasm.o \
+    table_mod_parse_wasm.o table_mod_lexor_wasm.o
+WASM_V2005 = sys_clog2_wasm.o v2005_math_wasm.o
+WASM_V2009 = v2009_table_wasm.o v2009_array_wasm.o \
+    v2009_bitvec_wasm.o v2009_enum_wasm.o v2009_string_wasm.o
+WASM_BUILTIN_O = sys_table_wasm.o $(WASM_SYSTEM) $(WASM_V2005) $(WASM_V2009)
+
 all: dep libvpi.a system.vpi va_math.vpi v2005_math.vpi v2009.vpi vhdl_sys.vpi vhdl_textio.vpi vpi_debug.vpi $(ALL32)
 
 check: all
 
+ifeq ($(ENABLE_WASM),yes)
+wasm-builtin-vpi: libbuiltin-vpi-wasm.a
+else
+wasm-builtin-vpi:
+	@echo "WASM support was not enabled at configure time." >&2
+	@false
+endif
+
+libbuiltin-vpi-wasm.a: $(WASM_BUILTIN_O)
+	rm -f $@
+	$(AR) cr $@ $(WASM_BUILTIN_O)
+	$(RANLIB) $@
+
+%_wasm.o: $(srcdir)/%.c vpi_config.h | dep
+	$(CC) $(WASM_CPPFLAGS) $(CFLAGS) -c $< -o $@
+
+%_wasm.o: $(srcdir)/%.cc vpi_config.h | dep
+	$(CXX) $(WASM_CPPFLAGS) $(CXXFLAGS) -c $< -o $@
+
+sys_table_wasm.o: $(srcdir)/sys_table.c vpi_config.h | dep
+	$(CC) $(WASM_CPPFLAGS) $(CFLAGS) \
+	  -Dvlog_startup_routines=system_vlog_startup_routines -c $< -o $@
+
+v2005_math_wasm.o: $(srcdir)/v2005_math.c vpi_config.h | dep
+	$(CC) $(WASM_CPPFLAGS) $(CFLAGS) \
+	  -Dvlog_startup_routines=v2005_math_vlog_startup_routines -c $< -o $@
+
+v2009_table_wasm.o: $(srcdir)/v2009_table.c vpi_config.h | dep
+	$(CC) $(WASM_CPPFLAGS) $(CFLAGS) \
+	  -Dvlog_startup_routines=v2009_vlog_startup_routines -c $< -o $@
+
+sys_readmem_lex_wasm.o: sys_readmem_lex.c vpi_config.h | dep
+	$(CC) $(WASM_CPPFLAGS) $(CFLAGS) -c $< -o $@
+
+sdf_parse_wasm.o: sdf_parse.c vpi_config.h | dep
+	$(CC) $(WASM_CPPFLAGS) $(CFLAGS) -c $< -o $@
+
+sdf_lexor_wasm.o: sdf_lexor.c sdf_parse.h vpi_config.h | dep
+	$(CC) $(WASM_CPPFLAGS) $(CFLAGS) -c $< -o $@
+
+table_mod_parse_wasm.o: table_mod_parse.c vpi_config.h | dep
+	$(CC) $(WASM_CPPFLAGS) $(CFLAGS) -c $< -o $@
+
+table_mod_lexor_wasm.o: table_mod_lexor.c table_mod_parse.h vpi_config.h | dep
+	$(CC) $(WASM_CPPFLAGS) $(CFLAGS) -c $< -o $@
+
 clean:
-	rm -rf *.o sys_readmem_lex.c dep libvpi.a system.vpi
+	rm -rf *.o sys_readmem_lex.c dep libvpi.a libbuiltin-vpi-wasm.a system.vpi
 	rm -f sdf_lexor.c sdf_parse.c sdf_parse.output sdf_parse.h
 	rm -f table_mod_parse.c table_mod_parse.h table_mod_parse.output
 	rm -f table_mod_lexor.c
@@ -234,3 +297,5 @@ uninstall:
 -include $(patsubst %.o, dep/%.d, $(VHDL_SYS))
 -include $(patsubst %.o, dep/%.d, $(VHDL_TEXTIO))
 -include $(patsubst %.o, dep/%.d, $(VPI_DEBUG))
+
+.PHONY: wasm-builtin-vpi
