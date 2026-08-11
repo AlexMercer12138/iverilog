@@ -84,10 +84,11 @@ const vvp = path.join(repoRoot, 'vvp', 'vvp');
 ```
 
 Run in a directory created by `mkdtemp()`, copy all fixture files, and pass
-`-B${repoRoot}` to the build-tree driver so it finds the build-tree `ivlpp`,
-`ivl`, target, config, and VPI files. Always remove the temporary directory in
-`finally`. Return normalized strings without replacing file names or line
-numbers.
+`-B${repoRoot}/tgt-vvp`, `-BI${repoRoot}`, `-BM${repoRoot}/vpi`, and
+`-BP${repoRoot}/ivlpp` to the build-tree driver. The plain `-B` value becomes
+the target `basedir`, while the qualified values locate `ivl`, VPI modules,
+and `ivlpp`. Always remove the temporary directory in `finally`. Return
+normalized strings without replacing file names or line numbers.
 
 **Step 4: Build native Icarus and pass the baseline**
 
