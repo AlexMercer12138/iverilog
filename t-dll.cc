@@ -36,6 +36,10 @@
 
 using namespace std;
 
+#if defined(__EMSCRIPTEN__)
+extern "C" int target_design(ivl_design_t);
+#endif
+
 struct dll_target dll_target_obj;
 
 ivl_scope_s::ivl_scope_s()
@@ -599,6 +603,12 @@ bool dll_target::start_design(const Design*des)
 {
       const char*dll_path_ = des->get_flag("DLL");
 
+#if defined(__EMSCRIPTEN__)
+      if (strcmp(dll_path_, "vvp.tgt") != 0) {
+	    cerr << "error: WASM build only supports the vvp target." << endl;
+	    return false;
+      }
+#else
       dll_ = ivl_dlopen(dll_path_, false);
 
       if ((dll_ == 0) && (dll_path_[0] != '/')) {
@@ -614,6 +624,7 @@ bool dll_target::start_design(const Design*des)
 	    cerr << dll_path_ << ": " << dlerror() << endl;
 	    return false;
       }
+#endif
 
       stmt_cur_ = 0;
 
@@ -644,12 +655,16 @@ bool dll_target::start_design(const Design*des)
 	    add_root(*cur);
       }
 
+#if defined(__EMSCRIPTEN__)
+      target_ = target_design;
+#else
       target_ = reinterpret_cast<target_design_f>(ivl_dlsym(dll_, LU "target_design" TU));
       if (target_ == 0) {
 	    cerr << dll_path_ << ": error: target_design entry "
 		  "point is missing." << endl;
 	    return false;
       }
+#endif
 
       return true;
 }
@@ -674,7 +689,9 @@ int dll_target::end_design(const Design*)
 	    rc = errors;
       }
 
+#if !defined(__EMSCRIPTEN__)
       ivl_dlclose(dll_);
+#endif
       return rc;
 }
 

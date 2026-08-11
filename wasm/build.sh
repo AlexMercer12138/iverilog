@@ -34,3 +34,5 @@ mkdir -p "$build_dir" "$runtime_dir"
 
 install -m 0644 "$build_dir/ivlpp/ivlpp.mjs" "$runtime_dir/ivlpp.mjs"
 install -m 0644 "$build_dir/ivlpp/ivlpp.wasm" "$runtime_dir/ivlpp.wasm"
+install -m 0644 "$build_dir/ivl.mjs" "$runtime_dir/ivl.mjs"
+install -m 0644 "$build_dir/ivl.wasm" "$runtime_dir/ivl.wasm"

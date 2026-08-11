@@ -1,9 +1,10 @@
 # Icarus Verilog Node.js WebAssembly Build
 
 This directory builds private Node.js ESM runtimes used by the
-`@veriflow/iverilog-wasm` package. The build currently emits only `ivlpp`; the
-compiler and simulator runtimes are introduced after their dynamic loading
-boundaries are replaced with static registries.
+`@veriflow/iverilog-wasm` package. The build currently emits the `ivlpp`
+preprocessor and the `ivl` compiler with its statically linked VVP target. The
+`vvp` simulator runtime is introduced after its built-in VPI modules are
+registered statically.
 
 ## Requirements
 

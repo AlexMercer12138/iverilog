@@ -278,6 +278,8 @@ git commit -m "build: add reproducible emscripten skeleton"
 - Modify: `tgt-vvp/Makefile.in:34-180`
 - Modify: `Makefile.in:110-235`
 - Modify: `t-dll.cc:598-678`
+- Modify: `wasm/build.sh`
+- Modify: `wasm/README.md`
 - Create: `wasm/test/compiler-target.test.mjs`
 - Create: `wasm/test/helpers/load-runtime.mjs`
 
