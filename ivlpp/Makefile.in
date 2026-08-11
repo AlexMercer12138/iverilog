@@ -20,6 +20,7 @@
 SHELL = /bin/sh
 
 suffix = @install_suffix@
+ENABLE_WASM = @ENABLE_WASM@
 
 prefix = @prefix@
 exec_prefix = @exec_prefix@
@@ -48,13 +49,48 @@ CFLAGS = @WARNING_FLAGS@ @WARNING_FLAGS_CC@ @CFLAGS@
 LDFLAGS = @LDFLAGS@
 
 O = main.o lexor.o
+WASM_O = main_wasm.o lexor_wasm.o
+
+WASM_COMMON_FLAGS = -sENVIRONMENT=node -sMODULARIZE=1 -sEXPORT_ES6=1 \
+	-sINVOKE_RUN=0 -sEXIT_RUNTIME=0 -sALLOW_MEMORY_GROWTH=1 \
+	-sMAXIMUM_MEMORY=2147483648 \
+	-sEXPORTED_RUNTIME_METHODS='["callMain","FS"]' \
+	-sEXPORT_NAME=createIvlpp
+WASM_RELEASE_FLAGS = -O3 $(WASM_COMMON_FLAGS)
+WASM_DEBUG_FLAGS = -O0 -gsource-map -sASSERTIONS=2 $(WASM_COMMON_FLAGS)
+
+ifeq ($(WASM_MODE),debug)
+WASM_FLAGS = $(WASM_DEBUG_FLAGS)
+else
+WASM_FLAGS = $(WASM_RELEASE_FLAGS)
+endif
 
 all: ivlpp@EXEEXT@
 
 check: all
 
+ifeq ($(ENABLE_WASM),yes)
+wasm-runtime: ivlpp.mjs
+else
+wasm-runtime:
+	@echo "WASM support was not enabled at configure time." >&2
+	@false
+endif
+
+ivlpp.mjs: $(WASM_O)
+	$(CC) $(LDFLAGS) $(WASM_O) -o $@ $(WASM_FLAGS) @EXTRALIBS@
+
+main_wasm.o: $(srcdir)/main.c $(srcdir)/globals.h ../version_base.h ../version_tag.h
+	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
+
+lexor_wasm.c: $(srcdir)/lexor.lex
+	$(LEX) -t $< > $@
+
+lexor_wasm.o: lexor_wasm.c $(srcdir)/globals.h
+	$(CC) $(CPPFLAGS) $(CFLAGS) -Wno-misleading-indentation -c $< -o $@
+
 clean:
-	rm -f *.o lexor.c ivlpp@EXEEXT@
+	rm -f *.o lexor.c lexor_wasm.c ivlpp@EXEEXT@ ivlpp.mjs ivlpp.wasm ivlpp.wasm.map
 
 distclean: clean
 	rm -f Makefile config.log
@@ -90,3 +126,5 @@ uninstall:
 
 lexor.o: lexor.c globals.h
 main.o: main.c globals.h ../version_base.h ../version_tag.h
+
+.PHONY: wasm-runtime

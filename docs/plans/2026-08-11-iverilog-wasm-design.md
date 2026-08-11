@@ -157,10 +157,13 @@ in the first release.
 
 ## Build And Distribution
 
-The build pins `emscripten/emsdk:6.0.6`. Native generator programs continue to
-use the build compiler, while target objects use Emscripten. Autoconf receives
-an explicit WASM feature switch so generated Makefiles can create static
-target/VPI archives and ESM runtime modules without changing native targets.
+The build pins `emscripten/emsdk:6.0.6` by tag and digest. A derived tool image
+adds pinned Autoconf, Flex, Bison, and gperf packages because the upstream SDK
+image does not contain Icarus Verilog's source-generation tools. Native
+generator programs use the build compiler inside that container, while target
+objects use Emscripten. Autoconf receives an explicit WASM feature switch so
+generated Makefiles can create static target/VPI archives and ESM runtime
+modules without changing native targets.
 
 The generated runtime uses:
 

@@ -120,6 +120,8 @@ git commit -m "test: capture native behavior for wasm port"
 - Modify: `configure.ac:228-242`
 - Modify: `Makefile.in:20-150`
 - Modify: `ivlpp/Makefile.in:45-100`
+- Create: `wasm/Dockerfile`
+- Create: `wasm/.dockerignore`
 - Create: `wasm/Makefile`
 - Create: `wasm/build.sh`
 - Create: `wasm/README.md`
@@ -173,19 +175,23 @@ Do not make this option imply `--enable-libvvp` or dynamic VPI support.
 
 **Step 4: Add the pinned build entry point**
 
-`wasm/Makefile` must expose `configure`, `build`, `build-local`, `test`,
-`package`, and `clean`. `build` is the host Docker wrapper and `build-local`
-runs inside an existing Emscripten environment. The host wrapper must pin the
-image:
+`wasm/Makefile` must expose `configure`, `toolchain`, `build`, `build-local`,
+`test`, `package`, and `clean`. `toolchain` builds a small derived image that
+adds pinned Autoconf, Flex, Bison, and gperf packages to the upstream SDK;
+these tools are absent from the official image. `build` is the host Docker
+wrapper and `build-local` runs inside that image or an equivalent Emscripten
+environment. Pin the base image by tag and digest, while keeping the public
+version constant visible:
 
 ```make
 EMSDK_IMAGE := emscripten/emsdk:6.0.6
+EMSDK_DIGEST := sha256:be96eff5810e42c632f3f8b795388a6b596e4fb21ec28b9e1fb1bc49bb3b1eef
 ROOT := $(abspath ..)
 
-build:
+build: toolchain
 	docker run --rm --user "$$(id -u):$$(id -g)" \
 	  -e EM_CACHE=/src/build/emscripten-cache \
-	  -v "$(ROOT):/src" -w /src $(EMSDK_IMAGE) \
+	  -v "$(ROOT):/src" -w /src iverilog-emsdk:6.0.6 \
 	  make -C wasm build-local
 
 build-local:
@@ -195,7 +201,7 @@ build-local:
 `wasm/build.sh` must use `set -euo pipefail`, reject unknown modes, create an
 out-of-tree `build/wasm-$mode` directory, run `autoconf` at the repository root,
 then run `emconfigure ../../configure --enable-wasm
---host=wasm32-unknown-emscripten --build="$(../../config.guess)"`. It copies
+--host=wasm32-unknown-emscripten --build="$(sh ../../config.guess)"`. It copies
 only declared output files into `wasm/package/dist/runtime`. The task-specific
 `EM_CACHE` lives under the mounted build directory, not in the SDK image.
 

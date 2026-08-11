@@ -51,6 +51,9 @@ stamp-*-h
 
 # Directories
 .worktrees/
+/build/
+/wasm/package/dist/
+/wasm/package/node_modules/
 autom4te.cache
 dep
 

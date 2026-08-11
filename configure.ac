@@ -245,6 +245,15 @@ AC_ARG_ENABLE([libveriuser],
     [AC_SUBST(LIBVERIUSER, yes)],
     [AC_SUBST(LIBVERIUSER, no)])
 
+AC_ARG_ENABLE([wasm],
+    [AS_HELP_STRING([--enable-wasm], [build Node.js WebAssembly artifacts])],
+    [enable_wasm=$enableval],
+    [enable_wasm=no])
+AC_SUBST([ENABLE_WASM], [$enable_wasm])
+AS_IF([test "x$enable_wasm" = "xyes"], [
+    AC_MSG_NOTICE([Building Node.js WebAssembly artifacts])
+])
+
 # Package Options
 # ---------------
 

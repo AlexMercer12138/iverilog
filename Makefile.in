@@ -38,6 +38,7 @@ srcdir = @srcdir@
 datarootdir = @datarootdir@
 VERSION_MAJOR = @VERSION_MAJOR@
 VERSION_MINOR = @VERSION_MINOR@
+ENABLE_WASM = @ENABLE_WASM@
 
 SUBDIRS = ivlpp vhdlpp vvp vpi tgt-null tgt-stub tgt-vvp \
           tgt-vhdl tgt-vlog95 tgt-pcb tgt-blif tgt-sizer driver \
@@ -132,6 +133,15 @@ O = main.o async.o design_dump.o discipline.o dup_expr.o elaborate.o \
 
 all: dep config.h _pli_types.h version_tag.h version_base.h ivl@EXEEXT@
 	$(foreach dir,$(SUBDIRS),$(MAKE) -C $(dir) $@ && ) true
+
+ifeq ($(ENABLE_WASM),yes)
+wasm-runtime: version_tag.h version_base.h
+	$(MAKE) -C ivlpp wasm-runtime
+else
+wasm-runtime:
+	@echo "WASM support was not enabled at configure time." >&2
+	@false
+endif
 
 # In the windows world, the installer will need a dosify program to
 # dosify text files.
@@ -331,4 +341,4 @@ uninstall:
 
 -include $(patsubst %.o, dep/%.d, $O)
 
-.PHONY: check-installed check-installed-vpi check-installed-vvp check-installed-vvp-py
+.PHONY: check-installed check-installed-vpi check-installed-vvp check-installed-vvp-py wasm-runtime
