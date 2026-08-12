@@ -54,6 +54,7 @@ stamp-*-h
 /build/
 /wasm/package/dist/
 /wasm/package/node_modules/
+/wasm/package/*.tgz
 autom4te.cache
 dep
 

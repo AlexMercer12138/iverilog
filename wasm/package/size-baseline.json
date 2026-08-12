@@ -1,0 +1,17 @@
+{
+  "artifacts": {
+    "ivl.wasm": {
+      "raw": 1865106,
+      "gzip": 629098
+    },
+    "ivlpp.wasm": {
+      "raw": 100885,
+      "gzip": 41836
+    },
+    "vvp.wasm": {
+      "raw": 1188766,
+      "gzip": 405222
+    }
+  },
+  "totalGzip": 1076156
+}

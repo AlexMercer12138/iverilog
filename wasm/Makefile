@@ -4,7 +4,7 @@ TOOLCHAIN_IMAGE := iverilog-emsdk:6.0.6
 ROOT := $(abspath ..)
 PACKAGE_RUNTIME := $(ROOT)/wasm/package/dist/runtime
 
-.PHONY: configure toolchain build build-local test package clean
+.PHONY: configure toolchain build build-local test package package-verify clean
 
 configure:
 	cd "$(ROOT)" && autoconf --force
@@ -16,9 +16,12 @@ toolchain:
 	  --file Dockerfile .
 
 build: toolchain
+	@revision="$$(node verify-source.mjs)" && \
 	docker run --rm --user "$$(id -u):$$(id -g)" \
 	  -e HOME=/tmp \
 	  -e EM_CACHE=/src/build/emscripten-cache \
+	  -e IVL_WASM_GIT_COMMIT="$$revision" \
+	  -e IVL_WASM_SOURCE_VERIFIED="$$revision" \
 	  -v "$(ROOT):/src" -w /src $(TOOLCHAIN_IMAGE) \
 	  make -C wasm build-local
 
@@ -28,8 +31,12 @@ build-local:
 test:
 	node --test test/build-layout.test.mjs
 
-package:
-	npm --prefix package pack
+package-verify:
+	node verify-package.mjs
+
+package: package-verify
+	npm --prefix package run build:ts
+	cd package && npm pack
 
 clean:
 	rm -rf "$(ROOT)/build/wasm-release" "$(ROOT)/build/wasm-debug"

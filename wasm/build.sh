@@ -15,6 +15,8 @@ script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 repo_root=$(cd "$script_dir/.." && pwd)
 build_dir="$repo_root/build/wasm-$mode"
 runtime_dir="$repo_root/wasm/package/dist/runtime"
+verified_revision=$(node "$repo_root/wasm/verify-source.mjs")
+export IVL_WASM_GIT_COMMIT="$verified_revision"
 
 mkdir -p "$build_dir" "$runtime_dir"
 
@@ -29,6 +31,8 @@ mkdir -p "$build_dir" "$runtime_dir"
     --enable-wasm \
     --host=wasm32-unknown-emscripten \
     --build="$(sh ../../config.guess)"
+  IVL_WASM_VERSION_OUTPUT="$build_dir/version_tag.h" \
+    bash "$repo_root/wasm/generate-source.sh"
   emmake make wasm-runtime WASM_MODE="$mode"
 )
 

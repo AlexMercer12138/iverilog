@@ -11,6 +11,49 @@ on:
 
 jobs:
 
+  wasm:
+    runs-on: ubuntu-24.04
+    name: Node.js WebAssembly package
+    container:
+      image: emscripten/emsdk:6.0.6@sha256:be96eff5810e42c632f3f8b795388a6b596e4fb21ec28b9e1fb1bc49bb3b1eef
+    steps:
+
+    - uses: actions/checkout@v6
+
+    - name: Install build dependencies
+      run: |
+        apt-get update
+        DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+          autoconf=2.71-3 \
+          bison=2:3.8.2+dfsg-1build2 \
+          flex=2.6.4-8.2build1 \
+          gperf=3.1-1build1
+
+    - uses: actions/setup-node@v6
+      with:
+        node-version: 24.14.1
+        cache: npm
+        cache-dependency-path: wasm/package/package-lock.json
+
+    - name: Build native Icarus
+      run: |
+        autoconf
+        ./configure
+        make -j"$(nproc)" check
+
+    - name: Build and verify WebAssembly package
+      env:
+        EM_CACHE: ${{ github.workspace }}/build/emscripten-cache
+      run: |
+        make -C wasm clean build-local
+        npm --prefix wasm/package ci
+        npm --prefix wasm/package run build:ts
+        node --unhandled-rejections=strict --test wasm/package/test/*.test.mjs
+        node --unhandled-rejections=strict --test wasm/test/*.test.mjs
+        make -C wasm package
+        node wasm/test/clean-install.mjs
+        node wasm/test/size-budget.mjs
+
   mac:
     strategy:
       fail-fast: false

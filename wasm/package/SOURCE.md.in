@@ -1,0 +1,21 @@
+# Corresponding Source
+
+This package was built from:
+
+- Repository: @REPOSITORY_URL@
+- Git revision: `@GIT_COMMIT@`
+- Emscripten image: `emscripten/emsdk:6.0.6`
+
+Obtain the complete corresponding source and reproduce the release artifacts
+with:
+
+```sh
+git clone @REPOSITORY_URL@
+cd iverilog
+git checkout --detach @GIT_COMMIT@
+make -C wasm clean build package
+```
+
+The repository and revision above are the complete corresponding source for
+the package, including the build scripts used to produce the WebAssembly
+artifacts. External VPI is not supported by this build.

@@ -20,15 +20,16 @@ Copyright 2000-2026 Stephen Williams
 	- [Attributes](#attributes)
 4.	[Running iverilog](#running-iverilog)
 	- [Examples](#examples)
-5. [Unsupported Constructs](#unsupported-constructs)
-6. [Nonstandard Constructs or Behaviors](#nonstandard-constructs-or-behaviors)
+5. [Node.js WebAssembly Package](#nodejs-webassembly-package)
+6. [Unsupported Constructs](#unsupported-constructs)
+7. [Nonstandard Constructs or Behaviors](#nonstandard-constructs-or-behaviors)
 	- [Builtin system functions](#builtin-system-functions)
 	- [Preprocessing Library Modules](#preprocessing-library-modules)
 	- [Width in %t Time Formats](#width-in-t-time-formats)
 	- [vpiScope iterator on vpiScope objects](#vpiscope-iterator-on-vpiscope-objects)
 	- [Time 0 Race Resolution](#time-0-race-resolution)
 	- [Nets with Types](#nets-with-types)
-7. [Credits](#credits)
+8. [Credits](#credits)
 
 </details>
 
@@ -380,6 +381,23 @@ To run the generated program:
 
 You can use the `-o` switch to name the output command to be generated
 by the compiler. See the `iverilog`(1) man page.
+
+## Node.js WebAssembly Package
+
+The [`wasm`](wasm/README.md) directory builds a Node.js 24 package that embeds
+the Icarus Verilog preprocessor, compiler, and VVP simulator as WebAssembly.
+Its asynchronous `compile()`, `run()`, and `simulate()` APIs operate on files
+in memory and do not invoke external `iverilog` or `vvp` executables.
+
+The package supports the built-in `system.vpi`, `v2005_math.vpi`, and
+`v2009.vpi` modules. External VPI modules, VHDL, browser execution, FST/LXT
+waveforms, and host filesystem mounts are outside its scope. Each API call
+uses a fresh worker, which provides isolation at the cost of runtime startup
+per request.
+
+The WebAssembly package includes Icarus Verilog and is distributed under
+GPL-2.0-or-later. Distributors must preserve the license and provide the
+complete corresponding source identified in the package metadata.
 
 ## Unsupported Constructs
 
