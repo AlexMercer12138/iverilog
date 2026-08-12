@@ -50,6 +50,27 @@ test('an already-aborted signal starts no worker', async () => {
     await assertNoWorkerLeak(baseline);
 });
 
+test('abort during listener registration cannot be missed', async () => {
+    const baseline = messagePortCount();
+    const controller = new AbortController();
+    const addEventListener = controller.signal.addEventListener.bind(
+        controller.signal,
+    );
+    controller.signal.addEventListener = (...args) => {
+        controller.abort();
+        return addEventListener(...args);
+    };
+
+    await assert.rejects(
+        simulate(infiniteRequest({
+            signal: controller.signal,
+            timeoutMs: 50,
+        })),
+        error => error?.name === 'AbortError',
+    );
+    await assertNoWorkerLeak(baseline);
+});
+
 test('abort stops an infinite simulation promptly', async () => {
     const baseline = messagePortCount();
     const controller = new AbortController();

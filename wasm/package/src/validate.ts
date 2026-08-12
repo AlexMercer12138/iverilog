@@ -14,6 +14,7 @@ import {
 } from './types.js';
 
 const DEFAULT_TIMEOUT_MS = 300_000;
+const MAX_TIMEOUT_MS = 2_147_483_647;
 const DEFINE_NAME = /^[A-Za-z_][A-Za-z0-9_$]*$/;
 const generationSet = new Set<string>(GENERATIONS);
 
@@ -58,6 +59,14 @@ function cloneFiles(value: unknown, label: string): VirtualFile[] {
         const file = requireObject(entry, `${label}[${index}]`);
         const filePath = normalizePath(file.path, `${label}[${index}].path`);
         if (paths.has(filePath)) invalid(`Duplicate virtual file: ${filePath}.`);
+        for (const existingPath of paths) {
+            if (filePath.startsWith(`${existingPath}/`)
+                || existingPath.startsWith(`${filePath}/`)) {
+                invalid(
+                    `Virtual file path conflicts with a directory: ${filePath}.`,
+                );
+            }
+        }
         paths.add(filePath);
 
         if (typeof file.data === 'string') {
@@ -91,8 +100,9 @@ function normalizePathList(
 
 function normalizeTimeout(value: unknown): number {
     if (value === undefined) return DEFAULT_TIMEOUT_MS;
-    if (!Number.isInteger(value) || (value as number) <= 0) {
-        invalid('timeoutMs must be a positive integer.');
+    if (!Number.isInteger(value) || (value as number) <= 0
+        || (value as number) > MAX_TIMEOUT_MS) {
+        invalid(`timeoutMs must be an integer from 1 to ${MAX_TIMEOUT_MS}.`);
     }
     return value as number;
 }

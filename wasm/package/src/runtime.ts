@@ -261,15 +261,13 @@ async function executeProgram(
         },
     );
     const artifacts = new Map<string, Uint8Array>();
-    if (execution.success) {
-        for (const artifact of request.artifacts) {
-            const artifactPath = `/work/${artifact}`;
-            if (execution.runtime.FS.analyzePath(artifactPath).exists) {
-                artifacts.set(
-                    artifact,
-                    new Uint8Array(execution.runtime.FS.readFile(artifactPath)),
-                );
-            }
+    for (const artifact of request.artifacts) {
+        const artifactPath = `/work/${artifact}`;
+        if (execution.runtime.FS.analyzePath(artifactPath).exists) {
+            artifacts.set(
+                artifact,
+                new Uint8Array(execution.runtime.FS.readFile(artifactPath)),
+            );
         }
     }
     return {

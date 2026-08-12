@@ -62,6 +62,34 @@ test('returns VCD artifacts and all stage timings', async () => {
     assert.equal(result.timings.run >= 0, true);
 });
 
+test('returns requested artifacts written before a runtime failure', async () => {
+    const result = await simulate({
+        files: [{
+            path: 'fatal.v',
+            data: [
+                'module fatal;',
+                '  initial begin',
+                '    $dumpfile("dump.vcd");',
+                '    $dumpvars(0, fatal);',
+                '    #1 $fatal(1, "intentional failure");',
+                '  end',
+                'endmodule',
+                '',
+            ].join('\n'),
+        }],
+        sources: ['fatal.v'],
+        artifacts: ['dump.vcd'],
+    });
+
+    assert.equal(result.success, false);
+    assert.equal(result.stage, 'run');
+    assert.equal(result.exitCode, 1);
+    assert.match(
+        new TextDecoder().decode(result.artifacts.get('dump.vcd')),
+        /#1\n/,
+    );
+});
+
 test('supports clog2 and SystemVerilog dynamic array methods', async () => {
     const result = await simulate({
         files: [{

@@ -54,6 +54,24 @@ test('rejects duplicate virtual file and source paths', () => {
     })));
 });
 
+test('rejects virtual files with conflicting file and directory paths', () => {
+    for (const files of [
+        [
+            { path: 'rtl', data: '' },
+            { path: 'rtl/top.v', data: 'module top; endmodule\n' },
+        ],
+        [
+            { path: 'rtl/top.v', data: 'module top; endmodule\n' },
+            { path: 'rtl', data: '' },
+        ],
+    ]) {
+        assertInvalid(() => validateCompileRequest(compileRequest({
+            files,
+            sources: ['rtl/top.v'],
+        })));
+    }
+});
+
 test('rejects sources that are absent from files', () => {
     assertInvalid(() => validateCompileRequest(compileRequest({
         sources: ['missing.v'],
@@ -89,14 +107,23 @@ test('rejects artifact traversal and duplicate artifact paths', () => {
     }));
 });
 
-test('rejects zero, negative and non-finite timeouts', () => {
-    for (const timeoutMs of [0, -1, Number.POSITIVE_INFINITY]) {
+test('rejects timeouts outside the Node timer range', () => {
+    for (const timeoutMs of [
+        0,
+        -1,
+        Number.POSITIVE_INFINITY,
+        2_147_483_648,
+    ]) {
         assertInvalid(() => validateCompileRequest(compileRequest({ timeoutMs })));
         assertInvalid(() => validateRunRequest({
             program: new Uint8Array([1]),
             timeoutMs,
         }));
     }
+
+    assert.equal(validateCompileRequest(compileRequest({
+        timeoutMs: 2_147_483_647,
+    })).timeoutMs, 2_147_483_647);
 });
 
 test('requires plusargs to start with plus and rejects NUL bytes', () => {

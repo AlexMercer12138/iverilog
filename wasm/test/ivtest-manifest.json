@@ -1,0 +1,12 @@
+[
+  { "name": "macro_str_esc", "generation": "2012" },
+  { "name": "line_directive", "generation": "2012" },
+  { "name": "array_packed_sysfunct", "generation": "2012" },
+  { "name": "array_packed_value_list", "generation": "2012" },
+  { "name": "struct_packed_value_list", "generation": "2012" },
+  { "name": "dumpfile", "generation": "2012" },
+  { "name": "clog2", "generation": "2012", "legacyList": "regress-ivl1.list" },
+  { "name": "array_string", "generation": "2009", "legacyList": "regress-sv.list" },
+  { "name": "always_comb", "generation": "2005-sv", "legacyList": "regress-sv.list" },
+  { "name": "sv_macro", "generation": "2009", "legacyList": "regress-sv.list" }
+]

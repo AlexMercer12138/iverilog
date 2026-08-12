@@ -193,6 +193,10 @@ export function requestWorker(
         worker.on('error', onError);
         worker.on('exit', onExit);
         signal?.addEventListener('abort', onAbort, { once: true });
+        if (signal?.aborted) {
+            onAbort();
+            return;
+        }
         timer = setTimeout(() => settle({
             error: new IverilogWasmError(
                 'TIMEOUT',
