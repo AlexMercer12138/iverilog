@@ -18,6 +18,7 @@
 SHELL = /bin/sh
 
 suffix = @install_suffix@
+ENABLE_WASM = @ENABLE_WASM@
 
 prefix = @prefix@
 exec_prefix = @exec_prefix@
@@ -65,6 +66,21 @@ CFLAGS = @WARNING_FLAGS@ @WARNING_FLAGS_CC@ @CFLAGS@ @PICFLAG@
 CXXFLAGS = @WARNING_FLAGS@ @WARNING_FLAGS_CXX@ @CXXFLAGS@ @PICFLAG@
 LDFLAGS = @rdynamic@ @LDFLAGS@ @PICFLAG@
 LIBS = @LIBS@ @EXTRALIBS@ @DLLIB@
+WASM_CPPFLAGS = $(CPPFLAGS) -include $(abspath config.h)
+
+WASM_COMMON_FLAGS = -sENVIRONMENT=node -sMODULARIZE=1 -sEXPORT_ES6=1 \
+	-sINVOKE_RUN=0 -sEXIT_RUNTIME=0 -sALLOW_MEMORY_GROWTH=1 \
+	-sMAXIMUM_MEMORY=2147483648 \
+	-sEXPORTED_RUNTIME_METHODS='["callMain","FS"]' \
+	-sEXPORT_NAME=createVvp
+WASM_RELEASE_FLAGS = -O3 $(WASM_COMMON_FLAGS)
+WASM_DEBUG_FLAGS = -O0 -gsource-map -sASSERTIONS=2 $(WASM_COMMON_FLAGS)
+
+ifeq ($(WASM_MODE),debug)
+WASM_FLAGS = $(WASM_DEBUG_FLAGS)
+else
+WASM_FLAGS = $(WASM_RELEASE_FLAGS)
+endif
 
 LIBVVP_VERSION = @LIBVVP_VERSION@
 LIBVVP_SOVERSION = @LIBVVP_SOVERSION@
@@ -158,9 +174,13 @@ VPI_OBJ = vpi_modules.o vpi_bit.o vpi_callback.o vpi_cobject.o vpi_const.o vpi_d
 
 LIB_OBJ = $(CORE_OBJ) $(VPI_OBJ)
 LIB_CLEAN = $(LIBNAME)*.$(SLEXT)* libvvp.pc
+WASM_LIB_OBJ = $(patsubst %.o,%_wasm.o,$(LIB_OBJ))
+WASM_OBJ = main_wasm.o $(WASM_LIB_OBJ)
+WASM_BUILTIN_VPI_ARCHIVE = ../vpi/libbuiltin-vpi-wasm.a
+WASM_BUILTIN_VPI_OBJECT = builtin_vpi_wasm.o
 
 VVP_OBJ = main.o
-VVP_CLEAN = vvp@EXEEXT@
+VVP_CLEAN = vvp@EXEEXT@ vvp.mjs vvp.wasm vvp.wasm.map
 ifeq (@WIN32@,yes)
 # To support cocotb, we export the VPI functions directly. This allows
 # cocotb to build VPI modules without using our vpi_user.h and libvpi.a.
@@ -184,9 +204,28 @@ all: dep vvp@EXEEXT@ libvvp.pc vvp.man
 check: all
 	$(ENV_VVP) ./vvp$(suffix)@EXEEXT@ -M../vpi $(srcdir)/examples/hello.vvp | grep 'Hello, World.'
 
+ifeq ($(ENABLE_WASM),yes)
+wasm-runtime: vvp.mjs
+else
+wasm-runtime:
+	@echo "WASM support was not enabled at configure time." >&2
+	@false
+endif
+
+vvp.mjs: $(WASM_OBJ) $(WASM_BUILTIN_VPI_OBJECT) $(WASM_BUILTIN_VPI_ARCHIVE)
+	$(CXX) -o $@ $(WASM_OBJ) $(WASM_BUILTIN_VPI_OBJECT) \
+	  $(WASM_BUILTIN_VPI_ARCHIVE) @EXTRALIBS@ $(WASM_FLAGS)
+
+$(WASM_BUILTIN_VPI_OBJECT): $(srcdir)/../wasm/builtin_vpi.cc $(srcdir)/../wasm/builtin_vpi.h config.h
+	$(CXX) $(WASM_CPPFLAGS) $(CXXFLAGS) -c $< -o $@
+
+$(WASM_BUILTIN_VPI_ARCHIVE):
+	$(MAKE) -C ../vpi wasm-builtin-vpi
+
 clean:
 	rm -f *.o *~ parse.cc parse.h lexor.cc tables.cc $(LIB_CLEAN)
-	rm -f $(VVP_CLEAN) parse.output vvp.man vvp.ps vvp.pdf vvp.exp
+	rm -f parse_wasm.cc lexor_wasm.cc tables_wasm.cc
+	rm -f $(VVP_CLEAN) parse.output parse_wasm.output vvp.man vvp.ps vvp.pdf vvp.exp
 	rm -rf dep
 
 distclean: clean
@@ -232,6 +271,37 @@ libvvp.pc: $(srcdir)/libvvp.pc.in ../config.status
 %.o: %.c config.h | dep
 	$(CC) $(CPPFLAGS) $(MDIR1) $(MDIR2) $(CFLAGS) @DEPENDENCY_FLAG@ -c $< -o $*.o
 	mv $*.d dep/$*.d
+
+%_wasm.o: $(srcdir)/%.cc config.h | dep
+	$(CXX) $(WASM_CPPFLAGS) -DIVL_SUFFIX='"$(suffix)"' $(MDIR1) $(MDIR2) \
+	  $(CXXFLAGS) -c $< -o $@
+
+parse_wasm.o: parse_wasm.cc parse.h config.h | dep
+	$(CXX) $(WASM_CPPFLAGS) -DIVL_SUFFIX='"$(suffix)"' $(MDIR1) $(MDIR2) \
+	  $(CXXFLAGS) -c parse_wasm.cc -o $@
+
+lexor_wasm.o: lexor_wasm.cc parse.h config.h | dep
+	$(CXX) $(WASM_CPPFLAGS) -DIVL_SUFFIX='"$(suffix)"' $(MDIR1) $(MDIR2) \
+	  $(CXXFLAGS) -Wno-misleading-indentation -c lexor_wasm.cc -o $@
+
+tables_wasm.o: tables_wasm.cc config.h | dep
+	$(CXX) $(WASM_CPPFLAGS) -DIVL_SUFFIX='"$(suffix)"' $(MDIR1) $(MDIR2) \
+	  $(CXXFLAGS) -c tables_wasm.cc -o $@
+
+ifeq ($(ENABLE_WASM),yes)
+parse_wasm.cc: $(srcdir)/parse.y
+	$(YACC) --verbose -t --defines=parse.h -o $@ $<
+
+parse.h: parse_wasm.cc ;
+
+lexor_wasm.cc: $(srcdir)/lexor.lex
+	$(LEX) -s -o$@ $<
+
+tables_wasm.cc: $(srcdir)/draw_tt.c
+	$(BUILDCC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o draw_tt_wasm$(BUILDEXT) $<
+	./draw_tt_wasm$(BUILDEXT) > $@
+	rm draw_tt_wasm$(BUILDEXT)
+endif
 
 tables.cc: $(srcdir)/draw_tt.c
 	$(BUILDCC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o draw_tt$(BUILDEXT) $(srcdir)/draw_tt.c
@@ -333,3 +403,5 @@ endif
 endif
 
 -include $(patsubst %.o, dep/%.d, $LIB_OBJ)
+
+.PHONY: wasm-runtime

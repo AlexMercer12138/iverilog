@@ -119,6 +119,12 @@ else
 WASM_FLAGS = $(WASM_RELEASE_FLAGS)
 endif
 
+ifeq ($(ENABLE_WASM),yes)
+OBJECT_CPPFLAGS = $(CPPFLAGS) -include $(abspath config.h)
+else
+OBJECT_CPPFLAGS = $(CPPFLAGS)
+endif
+
 # Source files in the libmisc directory
 M = LineInfo.o StringHeap.o
 
@@ -154,6 +160,7 @@ all: dep config.h _pli_types.h version_tag.h version_base.h ivl@EXEEXT@
 ifeq ($(ENABLE_WASM),yes)
 wasm-runtime: version_tag.h version_base.h ivl.mjs
 	$(MAKE) -C ivlpp wasm-runtime
+	$(MAKE) -C vvp wasm-runtime WASM_MODE=$(WASM_MODE)
 else
 wasm-runtime:
 	@echo "WASM support was not enabled at configure time." >&2
@@ -166,7 +173,7 @@ ivl.mjs: dep config.h _pli_types.h version_tag.h version_base.h $O \
 	  $(WASM_BUILTIN_VPI_ARCHIVE) $(dllib) @EXTRALIBS@ $(WASM_FLAGS)
 
 $(WASM_BUILTIN_VPI_OBJECT): $(srcdir)/wasm/builtin_vpi.cc $(srcdir)/wasm/builtin_vpi.h
-	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -c $< -o $@
+	$(CXX) $(OBJECT_CPPFLAGS) $(CXXFLAGS) -c $< -o $@
 
 $(WASM_TARGET_ARCHIVE):
 	$(MAKE) -C tgt-vvp wasm-target
@@ -272,7 +279,7 @@ ivl@EXEEXT@: $O
 endif
 
 %.o: %.cc config.h | dep
-	$(CXX) $(CPPFLAGS) $(CXXFLAGS) @DEPENDENCY_FLAG@ -c $< -o $*.o
+	$(CXX) $(OBJECT_CPPFLAGS) $(CXXFLAGS) @DEPENDENCY_FLAG@ -c $< -o $*.o
 	mv $*.d dep/$*.d
 
 # Here are some explicit dependencies needed to get things going.

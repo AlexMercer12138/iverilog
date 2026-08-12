@@ -1,5 +1,7 @@
 import { fileURLToPath } from 'node:url';
 
+export { callMain } from './emscripten-main.mjs';
+
 const runtimeRoot = new URL('../../package/dist/runtime/', import.meta.url);
 
 export function capture() {
@@ -29,17 +31,4 @@ export async function loadRuntime(name, output = capture()) {
         print: output.print,
         printErr: output.printErr,
     });
-}
-
-export function callMain(runtime, args) {
-    const previousExitCode = process.exitCode;
-
-    try {
-        return runtime.callMain(args) ?? 0;
-    } catch (error) {
-        if (Number.isInteger(error?.status)) return error.status;
-        throw error;
-    } finally {
-        process.exitCode = previousExitCode;
-    }
 }

@@ -47,6 +47,7 @@ endif
 CPPFLAGS = $(INCLUDE_PATH) @CPPFLAGS@ @DEFS@
 CFLAGS = @WARNING_FLAGS@ @WARNING_FLAGS_CC@ @CFLAGS@
 LDFLAGS = @LDFLAGS@
+WASM_CPPFLAGS = $(CPPFLAGS) -include $(abspath ../config.h)
 
 O = main.o lexor.o
 WASM_O = main_wasm.o lexor_wasm.o
@@ -80,14 +81,14 @@ endif
 ivlpp.mjs: $(WASM_O)
 	$(CC) $(LDFLAGS) $(WASM_O) -o $@ $(WASM_FLAGS) @EXTRALIBS@
 
-main_wasm.o: $(srcdir)/main.c $(srcdir)/globals.h ../version_base.h ../version_tag.h
-	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
+main_wasm.o: $(srcdir)/main.c $(srcdir)/globals.h ../config.h ../version_base.h ../version_tag.h
+	$(CC) $(WASM_CPPFLAGS) $(CFLAGS) -c $< -o $@
 
 lexor_wasm.c: $(srcdir)/lexor.lex
 	$(LEX) -t $< > $@
 
-lexor_wasm.o: lexor_wasm.c $(srcdir)/globals.h
-	$(CC) $(CPPFLAGS) $(CFLAGS) -Wno-misleading-indentation -c $< -o $@
+lexor_wasm.o: lexor_wasm.c $(srcdir)/globals.h ../config.h
+	$(CC) $(WASM_CPPFLAGS) $(CFLAGS) -Wno-misleading-indentation -c $< -o $@
 
 clean:
 	rm -f *.o lexor.c lexor_wasm.c ivlpp@EXEEXT@ ivlpp.mjs ivlpp.wasm ivlpp.wasm.map
