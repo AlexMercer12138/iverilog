@@ -151,19 +151,19 @@ test('normalizes simulate compile and run options together', () => {
     assert.deepEqual(normalized.artifacts, ['dump.vcd']);
 });
 
-test('public operations reject with NOT_IMPLEMENTED until workers exist', async () => {
+test('public operations validate requests before starting workers', async () => {
     const api = await import('../dist/index.js');
     const requests = {
-        compile: compileRequest(),
-        run: { program: new Uint8Array([1]) },
-        simulate: compileRequest(),
+        compile: compileRequest({ sources: ['missing.v'] }),
+        run: { program: [1] },
+        simulate: compileRequest({ generation: 'latest' }),
     };
 
     for (const operation of ['compile', 'run', 'simulate']) {
         assert.equal(typeof api[operation], 'function');
         await assert.rejects(
             api[operation](requests[operation]),
-            error => error?.code === 'NOT_IMPLEMENTED',
+            error => error?.code === 'INVALID_INPUT',
         );
     }
 });

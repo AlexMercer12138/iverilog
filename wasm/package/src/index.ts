@@ -1,4 +1,4 @@
-import { IverilogWasmError } from './errors.js';
+import { requestWorker } from './client.js';
 import type {
     CompileRequest,
     CompileResult,
@@ -6,6 +6,11 @@ import type {
     RunResult,
     SimulateRequest,
 } from './types.js';
+import {
+    validateCompileRequest,
+    validateRunRequest,
+    validateSimulateRequest,
+} from './validate.js';
 
 export {
     IVERILOG_WASM_ERROR_CODES,
@@ -24,21 +29,22 @@ export type {
     VirtualFile,
 } from './types.js';
 
-function notImplemented(operation: string): never {
-    throw new IverilogWasmError(
-        'NOT_IMPLEMENTED',
-        `${operation} is not implemented yet.`,
+export async function compile(request: CompileRequest): Promise<CompileResult> {
+    return requestWorker(
+        'compile',
+        validateCompileRequest(request),
+        request.signal,
     );
 }
 
-export async function compile(_request: CompileRequest): Promise<CompileResult> {
-    return notImplemented('compile');
+export async function run(request: RunRequest): Promise<RunResult> {
+    return requestWorker('run', validateRunRequest(request), request.signal);
 }
 
-export async function run(_request: RunRequest): Promise<RunResult> {
-    return notImplemented('run');
-}
-
-export async function simulate(_request: SimulateRequest): Promise<RunResult> {
-    return notImplemented('simulate');
+export async function simulate(request: SimulateRequest): Promise<RunResult> {
+    return requestWorker(
+        'simulate',
+        validateSimulateRequest(request),
+        request.signal,
+    );
 }

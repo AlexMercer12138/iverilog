@@ -1,14 +1,27 @@
-export interface EmscriptenRuntime {
-    callMain(args: string[]): number | void;
-    FS: unknown;
-}
+declare module '*.mjs' {
+    interface EmscriptenFileSystem {
+        analyzePath(path: string): { exists: boolean };
+        chdir(path: string): void;
+        mkdir(path: string): unknown;
+        mkdirTree(path: string): void;
+        readFile(path: string): Uint8Array;
+        stat(path: string): unknown;
+        writeFile(path: string, data: string | Uint8Array): void;
+    }
 
-export interface EmscriptenModuleOptions {
-    locateFile?(path: string): string;
-    print?(text: string): void;
-    printErr?(text: string): void;
-}
+    interface EmscriptenRuntime {
+        callMain(args: string[]): number | void;
+        FS: EmscriptenFileSystem;
+    }
 
-export type EmscriptenFactory = (
-    options?: EmscriptenModuleOptions,
-) => Promise<EmscriptenRuntime>;
+    interface EmscriptenModuleOptions {
+        locateFile?(path: string): string;
+        print?(text: string): void;
+        printErr?(text: string): void;
+    }
+
+    const createRuntime: (
+        options?: EmscriptenModuleOptions,
+    ) => Promise<EmscriptenRuntime>;
+    export default createRuntime;
+}

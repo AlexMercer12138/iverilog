@@ -1,0 +1,62 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { simulate } from '../dist/index.js';
+
+test('simulate supports shared macros, includes, top, and boolean defines', async () => {
+    const result = await simulate({
+        files: [
+            {
+                path: 'rtl/macros.sv',
+                data: '`define CROSS_FILE_VALUE 8\'hA5\n',
+            },
+            {
+                path: 'include/config.svh',
+                data: '`define INCLUDED_LABEL "selected"\n',
+            },
+            {
+                path: 'rtl/dut.sv',
+                data: [
+                    '`include "config.svh"',
+                    'module dut(output logic [7:0] value);',
+                    '`ifdef FEATURE_ENABLED',
+                    '  assign value = `CROSS_FILE_VALUE;',
+                    '`else',
+                    '  assign value = 8\'h00;',
+                    '`endif',
+                    'endmodule',
+                    '',
+                ].join('\n'),
+            },
+            {
+                path: 'rtl/tb.sv',
+                data: [
+                    'module selected_top;',
+                    '  logic [7:0] value;',
+                    '  dut dut_i(.value(value));',
+                    '  initial begin',
+                    '    #1 $display("%s=%02x", `INCLUDED_LABEL, value);',
+                    '    $finish;',
+                    '  end',
+                    'endmodule',
+                    'module unselected_top;',
+                    '  initial $display("wrong top");',
+                    'endmodule',
+                    '',
+                ].join('\n'),
+            },
+        ],
+        sources: ['rtl/macros.sv', 'rtl/dut.sv', 'rtl/tb.sv'],
+        includeDirs: ['include'],
+        defines: { FEATURE_ENABLED: true },
+        generation: '2012',
+        top: 'selected_top',
+        artifacts: ['missing.vcd'],
+    });
+
+    assert.equal(result.success, true, JSON.stringify(result));
+    assert.equal(result.stage, 'run');
+    assert.match(result.stdout, /selected=a5/);
+    assert.doesNotMatch(result.stdout, /wrong top/);
+    assert.equal(result.artifacts.has('missing.vcd'), false);
+});
