@@ -56,7 +56,7 @@ jobs:
     - uses: actions/upload-artifact@v7
       with:
         name: iverilog-wasm-package
-        path: wasm/package/veriflow-iverilog-wasm-0.1.1.tgz
+        path: wasm/package/veriflow-iverilog-wasm-0.1.2.tgz
         if-no-files-found: error
 
   wasm-runtime:
@@ -81,7 +81,7 @@ jobs:
         path: wasm/package
 
     - name: Verify clean install and runtime lifecycle
-      run: node --unhandled-rejections=strict wasm/test/clean-install.mjs wasm/package/veriflow-iverilog-wasm-0.1.1.tgz
+      run: node --unhandled-rejections=strict wasm/test/clean-install.mjs wasm/package/veriflow-iverilog-wasm-0.1.2.tgz
 
   mac:
     strategy:
