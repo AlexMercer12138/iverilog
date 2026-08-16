@@ -7,8 +7,8 @@ in-memory filesystem.
 
 ## Requirements
 
-- Node.js 24.14.1 or newer
-- ES modules
+- Node.js 18.15.0 or newer
+- ES modules; the package does not provide a CommonJS entry point
 
 ## Usage
 

@@ -2,8 +2,10 @@ import assert from 'node:assert/strict';
 import { gzipSync } from 'node:zlib';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const repoRoot = path.resolve(import.meta.dirname, '../..');
+const modulePath = fileURLToPath(import.meta.url);
+const repoRoot = path.resolve(path.dirname(modulePath), '../..');
 const packageRoot = path.join(repoRoot, 'wasm/package');
 const baselinePath = path.join(packageRoot, 'size-baseline.json');
 const runtimeNames = ['ivl', 'ivlpp', 'vvp'];
@@ -43,6 +45,6 @@ export async function verifySizeBudget() {
     return measured;
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(import.meta.filename)) {
+if (process.argv[1] && path.resolve(process.argv[1]) === modulePath) {
     await verifySizeBudget();
 }

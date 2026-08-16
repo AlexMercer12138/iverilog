@@ -1,6 +1,6 @@
 {
   "name": "@veriflow/iverilog-wasm",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "license": "GPL-2.0-or-later",
   "repository": {
@@ -9,7 +9,7 @@
     "directory": "wasm/package"
   },
   "engines": {
-    "node": ">=24.14.1"
+    "node": ">=18.15.0"
   },
   "types": "./dist/index.d.ts",
   "exports": {

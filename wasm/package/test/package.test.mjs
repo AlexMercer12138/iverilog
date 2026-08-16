@@ -4,9 +4,10 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { findForbiddenBuildPath } from './package-inspection.mjs';
 
-const packageRoot = path.resolve(import.meta.dirname, '..');
+const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const repoRoot = path.resolve(packageRoot, '../..');
 
 const expectedFiles = [
@@ -88,6 +89,16 @@ test('npm publish lifecycle validates provenance without breaking repacks', asyn
     const metadata = JSON.parse(await readFile(path.join(packageRoot, 'package.json'), 'utf8'));
     assert.equal(metadata.scripts.prepublishOnly, 'node ../verify-package.mjs');
     assert.equal(metadata.scripts.prepack, undefined);
+});
+
+test('package supports the extension host Node.js baseline', async () => {
+    const metadata = JSON.parse(await readFile(path.join(packageRoot, 'package.json'), 'utf8'));
+    assert.equal(metadata.engines.node, '>=18.15.0');
+});
+
+test('package uses the immutable extension-host release version', async () => {
+    const metadata = JSON.parse(await readFile(path.join(packageRoot, 'package.json'), 'utf8'));
+    assert.equal(metadata.version, '0.1.1');
 });
 
 test('npm tarball contains only the declared release files', async () => {

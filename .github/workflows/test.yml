@@ -11,9 +11,9 @@ on:
 
 jobs:
 
-  wasm:
+  wasm-build:
     runs-on: ubuntu-24.04
-    name: Node.js WebAssembly package
+    name: Build Node.js WebAssembly package
     container:
       image: emscripten/emsdk:6.0.6@sha256:be96eff5810e42c632f3f8b795388a6b596e4fb21ec28b9e1fb1bc49bb3b1eef
     steps:
@@ -51,8 +51,37 @@ jobs:
         node --unhandled-rejections=strict --test wasm/package/test/*.test.mjs
         node --unhandled-rejections=strict --test wasm/test/*.test.mjs
         make -C wasm package
-        node wasm/test/clean-install.mjs
         node wasm/test/size-budget.mjs
+
+    - uses: actions/upload-artifact@v7
+      with:
+        name: iverilog-wasm-package
+        path: wasm/package/veriflow-iverilog-wasm-0.1.1.tgz
+        if-no-files-found: error
+
+  wasm-runtime:
+    needs: wasm-build
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [18.15.0, 20, 22, 24.14.1]
+    runs-on: ubuntu-24.04
+    name: Node.js ${{ matrix.node }} WebAssembly runtime
+    steps:
+
+    - uses: actions/checkout@v6
+
+    - uses: actions/setup-node@v6
+      with:
+        node-version: ${{ matrix.node }}
+
+    - uses: actions/download-artifact@v7
+      with:
+        name: iverilog-wasm-package
+        path: wasm/package
+
+    - name: Verify clean install and runtime lifecycle
+      run: node --unhandled-rejections=strict wasm/test/clean-install.mjs wasm/package/veriflow-iverilog-wasm-0.1.1.tgz
 
   mac:
     strategy:

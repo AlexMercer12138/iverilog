@@ -8,7 +8,7 @@ VPI startup tables linked statically.
 ## Requirements
 
 - Docker with access to Docker Hub
-- Node.js 24.14.1 or newer
+- Node.js 18.15.0 or newer
 
 ## Commands
 
@@ -40,6 +40,8 @@ worker per request. Source files, include files, `$readmemh` inputs, generated
 VVP code, and requested artifacts are exchanged through an in-memory
 filesystem. Workers support cancellation and timeouts and are terminated on
 every terminal outcome.
+
+The package is ESM-only and does not provide a CommonJS entry point.
 
 The build includes `system.vpi`, `v2005_math.vpi`, and `v2009.vpi`. External
 VPI modules, VHDL, browser or bundler environments, FST/LXT waveforms, direct
