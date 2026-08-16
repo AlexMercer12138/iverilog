@@ -107,6 +107,11 @@ function normalizeTimeout(value: unknown): number {
     return value as number;
 }
 
+function normalizeRunCwd(value: unknown): string {
+    if (value === undefined || value === '.') return '.';
+    return normalizePath(value, 'runCwd');
+}
+
 function normalizeGeneration(value: unknown): Generation {
     if (value === undefined) return '2005';
     if (typeof value !== 'string' || !generationSet.has(value)) {
@@ -198,6 +203,7 @@ export function validateRunRequest(request: RunRequest): NormalizedRunRequest {
     return {
         program: new Uint8Array(input.program),
         files: cloneFiles(input.files ?? [], 'files'),
+        runCwd: normalizeRunCwd(input.runCwd),
         plusargs: normalizePlusargs(input.plusargs),
         artifacts: normalizePathList(input.artifacts, 'artifacts'),
         timeoutMs: normalizeTimeout(input.timeoutMs),
@@ -211,6 +217,7 @@ export function validateSimulateRequest(
     const input = request as unknown as Record<string, unknown>;
     return {
         ...compile,
+        runCwd: normalizeRunCwd(input.runCwd),
         plusargs: normalizePlusargs(input.plusargs),
         artifacts: normalizePathList(input.artifacts, 'artifacts'),
     };

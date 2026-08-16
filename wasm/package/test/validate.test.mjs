@@ -107,6 +107,46 @@ test('rejects artifact traversal and duplicate artifact paths', () => {
     }));
 });
 
+test('normalizes default and nested run directories', () => {
+    const program = new Uint8Array([1]);
+    assert.equal(validateRunRequest({ program }).runCwd, '.');
+    assert.equal(validateRunRequest({
+        program,
+        files: [{ path: 'project/rtl/.keep', data: '' }],
+        runCwd: 'project/rtl',
+    }).runCwd, 'project/rtl');
+
+    assert.equal(validateSimulateRequest(compileRequest()).runCwd, '.');
+    assert.equal(validateSimulateRequest({
+        files: [{ path: 'project/rtl/top.v', data: 'module top; endmodule\n' }],
+        sources: ['project/rtl/top.v'],
+        runCwd: 'project/rtl',
+    }).runCwd, 'project/rtl');
+});
+
+test('rejects unsafe run directories', () => {
+    const invalidPaths = [
+        '',
+        '/abs',
+        '../rtl',
+        'project/../rtl',
+        'project/./rtl',
+        'project//rtl',
+        'project/rtl/',
+        'project\\rtl',
+        'project\0rtl',
+        '.iverilog',
+        '.iverilog/runtime',
+    ];
+    for (const runCwd of invalidPaths) {
+        assertInvalid(() => validateRunRequest({
+            program: new Uint8Array([1]),
+            runCwd,
+        }));
+        assertInvalid(() => validateSimulateRequest(compileRequest({ runCwd })));
+    }
+});
+
 test('rejects timeouts outside the Node timer range', () => {
     for (const timeoutMs of [
         0,

@@ -1,7 +1,11 @@
 declare module '*.mjs' {
     interface EmscriptenFileSystem {
-        analyzePath(path: string): { exists: boolean };
+        analyzePath(path: string): {
+            exists: boolean;
+            object: { mode: number } | null;
+        };
         chdir(path: string): void;
+        isDir(mode: number): boolean;
         mkdir(path: string): unknown;
         mkdirTree(path: string): void;
         readFile(path: string): Uint8Array;

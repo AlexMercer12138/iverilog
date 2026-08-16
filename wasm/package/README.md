@@ -37,6 +37,12 @@ live in the request's virtual workspace. `AbortSignal` and `timeoutMs` can be
 used to stop a request. Every call creates a worker and releases it after the
 request settles.
 
+`run()` and `simulate()` accept `runCwd` to run VVP from a staged virtual
+directory, such as `project/rtl`. The value must be a normalized relative
+POSIX path, and the directory must be created by the request's virtual files.
+It defaults to `.`. Compilation and artifact paths remain rooted at the
+virtual workspace regardless of `runCwd`.
+
 Built-in `system.vpi`, `v2005_math.vpi`, and `v2009.vpi` functionality is
 available. External VPI modules, VHDL, browser environments, FST/LXT output,
 and direct host filesystem access are not supported.

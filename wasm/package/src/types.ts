@@ -28,6 +28,7 @@ export interface CompileRequest {
 export interface RunRequest {
     program: Uint8Array;
     files?: VirtualFile[];
+    runCwd?: string;
     plusargs?: string[];
     artifacts?: string[];
     signal?: AbortSignal;
@@ -35,6 +36,7 @@ export interface RunRequest {
 }
 
 export interface SimulateRequest extends CompileRequest {
+    runCwd?: string;
     plusargs?: string[];
     artifacts?: string[];
 }
@@ -71,12 +73,14 @@ export interface NormalizedCompileRequest {
 export interface NormalizedRunRequest {
     program: Uint8Array;
     files: VirtualFile[];
+    runCwd: string;
     plusargs: string[];
     artifacts: string[];
     timeoutMs: number;
 }
 
 export interface NormalizedSimulateRequest extends NormalizedCompileRequest {
+    runCwd: string;
     plusargs: string[];
     artifacts: string[];
 }

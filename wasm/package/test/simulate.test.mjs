@@ -60,3 +60,33 @@ test('simulate supports shared macros, includes, top, and boolean defines', asyn
     assert.doesNotMatch(result.stdout, /wrong top/);
     assert.equal(result.artifacts.has('missing.vcd'), false);
 });
+
+test('simulate resolves runtime files from a nested virtual directory', async () => {
+    const result = await simulate({
+        files: [
+            {
+                path: 'project/rtl/top.v',
+                data: [
+                    'module top;',
+                    '  reg [7:0] memory [0:0];',
+                    '  initial begin',
+                    '    $readmemh("../vectors/input.hex", memory);',
+                    '    if (memory[0] === 8\'h2a) $display("PASS");',
+                    '    else $display("FAIL");',
+                    '    $finish;',
+                    '  end',
+                    'endmodule',
+                    '',
+                ].join('\n'),
+            },
+            { path: 'project/vectors/input.hex', data: '2a\n' },
+        ],
+        sources: ['project/rtl/top.v'],
+        top: 'top',
+        runCwd: 'project/rtl',
+    });
+
+    assert.equal(result.success, true, JSON.stringify(result));
+    assert.match(result.stdout, /PASS/);
+    assert.doesNotMatch(result.stdout, /FAIL/);
+});

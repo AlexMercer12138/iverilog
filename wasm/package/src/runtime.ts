@@ -15,8 +15,12 @@ import type {
 } from './types.js';
 
 interface EmscriptenFileSystem {
-    analyzePath(path: string): { exists: boolean };
+    analyzePath(path: string): {
+        exists: boolean;
+        object: { mode: number } | null;
+    };
     chdir(path: string): void;
+    isDir(mode: number): boolean;
     mkdirTree(path: string): void;
     readFile(path: string): Uint8Array;
     writeFile(path: string, data: string | Uint8Array): void;
@@ -111,6 +115,22 @@ function setupWorkspace(runtime: EmscriptenRuntime, files: VirtualFile[]): void 
     runtime.FS.mkdirTree(INTERNAL_ROOT);
     writeFiles(runtime, files);
     runtime.FS.chdir('/work');
+}
+
+function changeRunDirectory(
+    runtime: EmscriptenRuntime,
+    runCwd: string,
+): void {
+    const destination = runCwd === '.' ? '/work' : `/work/${runCwd}`;
+    const analyzed = runtime.FS.analyzePath(destination);
+    if (!analyzed.exists || analyzed.object === null
+        || !runtime.FS.isDir(analyzed.object.mode)) {
+        throw new IverilogWasmError(
+            'INVALID_INPUT',
+            `runCwd is not a staged virtual directory: ${runCwd}.`,
+        );
+    }
+    runtime.FS.chdir(destination);
 }
 
 function callMain(runtime: EmscriptenRuntime, args: string[]): number {
@@ -257,6 +277,7 @@ async function executeProgram(
         request.files,
         runtime => {
             runtime.FS.writeFile(PROGRAM_PATH, new Uint8Array(request.program));
+            changeRunDirectory(runtime, request.runCwd);
             return [PROGRAM_PATH, ...request.plusargs];
         },
     );
@@ -330,6 +351,7 @@ export async function simulateRuntime(
     const ran = await executeProgram({
         program: compiled.program,
         files: request.files,
+        runCwd: request.runCwd,
         plusargs: request.plusargs,
         artifacts: request.artifacts,
         timeoutMs: request.timeoutMs,
