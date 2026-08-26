@@ -19,6 +19,7 @@ export interface CompileRequest {
     sources: string[];
     top?: string;
     generation?: Generation;
+    specify?: boolean;
     defines?: Record<string, string | number | boolean>;
     includeDirs?: string[];
     signal?: AbortSignal;
@@ -66,6 +67,7 @@ export interface NormalizedCompileRequest {
     sources: string[];
     top?: string;
     generation: Generation;
+    specify: boolean;
     defines: Record<string, string | number | boolean>;
     includeDirs: string[];
     timeoutMs: number;

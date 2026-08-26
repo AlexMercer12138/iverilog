@@ -2,12 +2,44 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
-import { simulate } from '../dist/index.js';
+import { compile, run, simulate } from '../dist/index.js';
 
 const interleavedSource = await readFile(
     new URL('./fixtures/interleaved-output.v', import.meta.url),
     'utf8',
 );
+
+const specifySource = [
+    '`timescale 1ns/1ns',
+    'module delayed_buffer(input source, output destination);',
+    '  buf (destination, source);',
+    '  specify',
+    '    (source => destination) = 5;',
+    '  endspecify',
+    'endmodule',
+    'module specify_test;',
+    '  reg source;',
+    '  wire destination;',
+    '  delayed_buffer dut(.source(source), .destination(destination));',
+    '  initial begin',
+    '    source = 0;',
+    '    #10 source = 1;',
+    '    #1 $display("after_one=%b", destination);',
+    '    #5 $display("after_six=%b", destination);',
+    '    $finish;',
+    '  end',
+    'endmodule',
+    '',
+].join('\n');
+
+function specifyRequest(overrides = {}) {
+    return {
+        files: [{ path: 'specify.v', data: specifySource }],
+        sources: ['specify.v'],
+        top: 'specify_test',
+        ...overrides,
+    };
+}
 
 test('simulate supports shared macros, includes, top, and boolean defines', async () => {
     const result = await simulate({
@@ -112,4 +144,25 @@ test('simulate returns ordered combined output through the worker client', async
 
     assert.equal(positions.every(position => position >= 0), true, result.combinedOutput);
     assert.deepEqual([...positions].sort((left, right) => left - right), positions);
+});
+
+test('simulate ignores specify path delays by default', async () => {
+    const result = await simulate(specifyRequest());
+
+    assert.equal(result.success, true, result.stderr);
+    assert.match(result.stdout, /after_one=1\nafter_six=1\n/u);
+});
+
+test('compile and simulate enable specify path delays when requested', async () => {
+    const compiled = await compile(specifyRequest({ specify: true }));
+    assert.equal(compiled.success, true, compiled.stderr);
+    assert.ok(compiled.program instanceof Uint8Array);
+
+    const ran = await run({ program: compiled.program });
+    assert.equal(ran.success, true, ran.stderr);
+    assert.match(ran.stdout, /after_one=0\nafter_six=1\n/u);
+
+    const simulated = await simulate(specifyRequest({ specify: true }));
+    assert.equal(simulated.success, true, simulated.stderr);
+    assert.match(simulated.stdout, /after_one=0\nafter_six=1\n/u);
 });

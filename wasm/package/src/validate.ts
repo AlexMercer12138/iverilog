@@ -120,6 +120,12 @@ function normalizeGeneration(value: unknown): Generation {
     return value as Generation;
 }
 
+function normalizeSpecify(value: unknown): boolean {
+    if (value === undefined) return false;
+    if (typeof value !== 'boolean') invalid('specify must be a boolean.');
+    return value;
+}
+
 function normalizeDefines(
     value: unknown,
 ): Record<string, string | number | boolean> {
@@ -187,6 +193,7 @@ export function validateCompileRequest(
         sources,
         ...(top === undefined ? {} : { top }),
         generation: normalizeGeneration(input.generation),
+        specify: normalizeSpecify(input.specify),
         defines: normalizeDefines(input.defines),
         includeDirs: normalizePathList(input.includeDirs, 'includeDirs'),
         timeoutMs: normalizeTimeout(input.timeoutMs),

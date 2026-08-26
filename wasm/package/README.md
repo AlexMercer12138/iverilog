@@ -40,6 +40,10 @@ live in the request's virtual workspace. `AbortSignal` and `timeoutMs` can be
 used to stop a request. Every call creates a worker and releases it after the
 request settles.
 
+Specify block timing is parsed but ignored by default, matching Icarus
+Verilog's default behavior. Pass `specify: true` to `compile()` or
+`simulate()` to enable path delays and timing checks from specify blocks.
+
 `run()` and `simulate()` accept `runCwd` to run VVP from a staged virtual
 directory, such as `project/rtl`. The value must be a normalized relative
 POSIX path, and the directory must be created by the request's virtual files.

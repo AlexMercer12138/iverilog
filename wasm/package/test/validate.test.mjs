@@ -183,10 +183,24 @@ test('normalizes defaults and clones compile request data', () => {
     });
 
     assert.equal(normalized.generation, '2005');
+    assert.equal(normalized.specify, false);
     assert.equal(normalized.timeoutMs, 300_000);
     assert.notStrictEqual(normalized.files[0].data, bytes);
     bytes[0] = 9;
     assert.deepEqual([...normalized.files[0].data], [1, 2, 3]);
+});
+
+test('normalizes and validates the specify compiler option', () => {
+    assert.equal(validateCompileRequest(compileRequest({
+        specify: true,
+    })).specify, true);
+    assert.equal(validateSimulateRequest(compileRequest({
+        specify: true,
+    })).specify, true);
+
+    for (const specify of [null, 0, 'true', {}]) {
+        assertInvalid(() => validateCompileRequest(compileRequest({ specify })));
+    }
 });
 
 test('clones run programs and accepts valid plusargs and artifacts', () => {

@@ -212,7 +212,7 @@ function compilerConfig(request: NormalizedCompileRequest): string {
         '-t:dll',
         'flag:DLL=vvp.tgt',
         `generation:${request.generation}`,
-        'generation:no-specify',
+        `generation:${request.specify ? 'specify' : 'no-specify'}`,
         `out:${PROGRAM_PATH}`,
         'iwidth:32',
         'widthcap:65536',
