@@ -38,4 +38,5 @@ test('compile reports syntax errors with the original path and line', async () =
     assert.equal(result.stage, 'compile');
     assert.equal(result.program, undefined);
     assert.match(result.stderr, /rtl\/broken\.v:3:/);
+    assert.equal(result.combinedOutput, result.stderr);
 });

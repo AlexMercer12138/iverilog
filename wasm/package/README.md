@@ -28,8 +28,11 @@ if (!result.success) {
   throw new Error(result.stderr);
 }
 
-process.stdout.write(result.stdout);
+process.stdout.write(result.combinedOutput);
 ```
+
+Every result retains `stdout` and `stderr` separately and also provides
+`combinedOutput` in the order that the underlying runtime emitted both streams.
 
 The package exports `compile()`, `run()`, and `simulate()`. Files, include
 directories, `$readmemh` input, and requested artifacts such as VCD output

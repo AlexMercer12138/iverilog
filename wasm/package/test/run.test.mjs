@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
 import { compile, run } from '../dist/index.js';
+
+const interleavedSource = await readFile(
+    new URL('./fixtures/interleaved-output.v', import.meta.url),
+    'utf8',
+);
 
 test('run executes compiled VVP and returns display output', async () => {
     const compiled = await compile({
@@ -94,3 +100,28 @@ test('run rejects a virtual directory that was not staged', async () => {
             && /runCwd/.test(error.message),
     );
 });
+
+test('run preserves callback order across stdout and stderr', async () => {
+    const compiled = await compile({
+        files: [{ path: 'interleaved-output.v', data: interleavedSource }],
+        sources: ['interleaved-output.v'],
+        top: 'interleaved_output',
+    });
+    assert.ok(compiled.program);
+
+    const result = await run({ program: compiled.program });
+    assert.match(result.stdout, /stdout-1\nstdout-2\n/);
+    assert.match(result.stderr, /stderr-1[\s\S]*stderr-2/);
+    assertOrderedOutput(result.combinedOutput);
+});
+
+function assertOrderedOutput(output) {
+    const positions = [
+        output.indexOf('stdout-1'),
+        output.indexOf('stderr-1'),
+        output.indexOf('stdout-2'),
+        output.indexOf('stderr-2'),
+    ];
+    assert.equal(positions.every(position => position >= 0), true, output);
+    assert.deepEqual([...positions].sort((left, right) => left - right), positions);
+}

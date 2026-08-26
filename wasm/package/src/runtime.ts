@@ -52,6 +52,7 @@ type RuntimeName = 'ivlpp' | 'ivl' | 'vvp';
 interface CapturedOutput {
     stdout: string[];
     stderr: string[];
+    combinedOutput: string[];
 }
 
 interface StageExecution extends StageResult {
@@ -75,9 +76,11 @@ async function createRuntime(
             },
             print(text) {
                 appendLine(output.stdout, text);
+                appendLine(output.combinedOutput, text);
             },
             printErr(text) {
                 appendLine(output.stderr, text);
+                appendLine(output.combinedOutput, text);
             },
         });
     } catch (cause) {
@@ -154,7 +157,7 @@ async function executeStage(
     prepare: (runtime: EmscriptenRuntime) => string[],
 ): Promise<StageExecution> {
     const started = performance.now();
-    const output: CapturedOutput = { stdout: [], stderr: [] };
+    const output: CapturedOutput = { stdout: [], stderr: [], combinedOutput: [] };
     const runtime = await createRuntime(runtimeName, output);
     setupWorkspace(runtime, files);
     const exitCode = callMain(runtime, prepare(runtime));
@@ -164,6 +167,7 @@ async function executeStage(
         exitCode,
         stdout: output.stdout.join(''),
         stderr: output.stderr.join(''),
+        combinedOutput: output.combinedOutput.join(''),
         timings: { [stage]: performance.now() - started },
         runtime,
     };
@@ -297,6 +301,7 @@ async function executeProgram(
         exitCode: execution.exitCode,
         stdout: execution.stdout,
         stderr: execution.stderr,
+        combinedOutput: execution.combinedOutput,
         timings: execution.timings,
         artifacts,
     };
@@ -309,6 +314,7 @@ function stageResult(execution: StageExecution): StageResult {
         exitCode: execution.exitCode,
         stdout: execution.stdout,
         stderr: execution.stderr,
+        combinedOutput: execution.combinedOutput,
         timings: execution.timings,
     };
 }
@@ -326,6 +332,7 @@ export async function compileRuntime(
         ...stageResult(compiled),
         stdout: preprocessed.stdout + compiled.stdout,
         stderr: preprocessed.stderr + compiled.stderr,
+        combinedOutput: preprocessed.combinedOutput + compiled.combinedOutput,
         timings: { ...preprocessed.timings, ...compiled.timings },
         ...(compiled.program === undefined ? {} : { program: compiled.program }),
     };
@@ -360,6 +367,7 @@ export async function simulateRuntime(
         ...ran,
         stdout: compiled.stdout + ran.stdout,
         stderr: compiled.stderr + ran.stderr,
+        combinedOutput: compiled.combinedOutput + ran.combinedOutput,
         timings: { ...compiled.timings, ...ran.timings },
     };
 }

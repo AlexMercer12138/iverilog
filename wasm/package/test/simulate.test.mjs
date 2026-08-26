@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
 import { simulate } from '../dist/index.js';
+
+const interleavedSource = await readFile(
+    new URL('./fixtures/interleaved-output.v', import.meta.url),
+    'utf8',
+);
 
 test('simulate supports shared macros, includes, top, and boolean defines', async () => {
     const result = await simulate({
@@ -89,4 +95,21 @@ test('simulate resolves runtime files from a nested virtual directory', async ()
     assert.equal(result.success, true, JSON.stringify(result));
     assert.match(result.stdout, /PASS/);
     assert.doesNotMatch(result.stdout, /FAIL/);
+});
+
+test('simulate returns ordered combined output through the worker client', async () => {
+    const result = await simulate({
+        files: [{ path: 'interleaved-output.v', data: interleavedSource }],
+        sources: ['interleaved-output.v'],
+        top: 'interleaved_output',
+    });
+    const positions = [
+        result.combinedOutput.indexOf('stdout-1'),
+        result.combinedOutput.indexOf('stderr-1'),
+        result.combinedOutput.indexOf('stdout-2'),
+        result.combinedOutput.indexOf('stderr-2'),
+    ];
+
+    assert.equal(positions.every(position => position >= 0), true, result.combinedOutput);
+    assert.deepEqual([...positions].sort((left, right) => left - right), positions);
 });

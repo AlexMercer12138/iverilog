@@ -98,7 +98,7 @@ test('package supports the extension host Node.js baseline', async () => {
 
 test('package uses the immutable extension-host release version', async () => {
     const metadata = JSON.parse(await readFile(path.join(packageRoot, 'package.json'), 'utf8'));
-    assert.equal(metadata.version, '0.1.2');
+    assert.equal(metadata.version, '0.1.3');
 });
 
 test('npm tarball contains only the declared release files', async () => {
